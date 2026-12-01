@@ -12,12 +12,21 @@ test("fixed pin validation is offline, latest drift is separate, malformed pins 
     for (const file of ["package.json", "pnpm-lock.yaml", "toolchain.lock.json", "validation-versions.json"]) await cp(file, join(root, file));
     await cp(".github", join(root, ".github"), { recursive: true });
     const injection = join(root, "fetch.mjs");
-    await writeFile(injection, `globalThis.fetch = async (url) => new Response(JSON.stringify({ version: url.includes("%40types%2Fnode") ? "24.99.0" : "99.0.0", dist: {tarball:"changed", integrity:"changed"} }));`);
+    await writeFile(injection, `globalThis.fetch = async (url) => {
+      if (url.endsWith("/tar/latest")) return Response.json({ version: "8.99.0" });
+      if (url.endsWith("/tar")) return Response.json({ versions: {
+        "8.99.0": { version: "8.99.0" },
+        "7.99.0": { version: "7.99.0" },
+      } });
+      return Response.json({ version: url.includes("%40types%2Fnode") ? "24.99.0" : "99.0.0",
+        dist: { tarball: "changed", integrity: "changed" } });
+    };`);
     const command = (args) => spawnSync(process.execPath, ["--import", injection, resolve("scripts/verify-versions.mjs"), ...args], { cwd: root, encoding: "utf8" });
     assert.equal(command([]).status, 0);
     const latest = command(["--latest"]);
     assert.equal(latest.status, 0, latest.stderr);
     assert.match(latest.stderr, /::warning::devDependency @types\/node is stale/);
+    assert.match(latest.stderr, /::warning::devDependency tar is stale: .*preferred compatible stable 7\.99\.0/);
     assert.match(latest.stderr, /::warning::toolchain npm is stale/);
     assert.match(latest.stderr, /::warning::validation pnpm is stale/);
     await writeFile(injection, `globalThis.fetch = async () => new Response("unavailable", { status: 503 });`);

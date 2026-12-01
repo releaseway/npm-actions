@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import validationVersions from "../validation-versions.json" with { type: "json" };
 import { packAllPackages } from "../src/pack/index.ts";
 
 async function fixture(hook = false) {
@@ -20,7 +21,7 @@ async function fixture(hook = false) {
   }
   await mkdir(join(packages[0].directory,"node_modules/@fixture"),{recursive:true});await symlink(packages[1].directory,join(packages[0].directory,"node_modules/@fixture/b"),"junction");
   for(const args of [["init"],["add","."]]){const r=spawnSync("git",args,{cwd:root,encoding:"utf8"});assert.equal(r.status,0,r.stderr);}
-  const command={name:"pnpm",version:"12.14.0",executable:process.env.RELEASEWAY_TEST_PNPM??"pnpm",argsPrefix:[],env:{...process.env,COREPACK_ENABLE_PROJECT_SPEC:"0"}};
+  const command={name:"pnpm",version:validationVersions.pnpm,executable:process.env.RELEASEWAY_TEST_PNPM??"pnpm",argsPrefix:[],env:{...process.env,COREPACK_ENABLE_PROJECT_SPEC:"0"}};
   return {root,packages,command};
 }
 test("partial packing uses the complete lockstep version plan and restores every manifest",async()=>{

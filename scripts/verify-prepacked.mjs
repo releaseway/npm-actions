@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import * as tar from "tar";
+import toolchainLock from "../toolchain.lock.json" with { type: "json" };
 import { bootstrapReleasewayToolchain } from "../src/toolchain/bootstrap.ts";
 import { importArtifact } from "../src/artifacts/import.ts";
 
@@ -96,7 +97,7 @@ try {
     results.push({ mode, method: captured.method, request: captured.url, exactBytes: true, exactSRI: true, sourceUnchanged: true, lifecycleDisabled: true });
   }
   assert.equal(writes.length, 2);
-  console.log(JSON.stringify({ node: process.version, npm: "12.2.0", publicWrites: 0, loopbackWrites: writes.length,
+  console.log(JSON.stringify({ node: process.version, npm: toolchainLock.npm.version, publicWrites: 0, loopbackWrites: writes.length,
     sameExpandedContentDifferentSRI: true, ownedSnapshots: true, results }, null, 2));
 } finally {
   await new Promise(resolve => server.close(resolve));
