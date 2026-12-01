@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
+import { createWriteStream } from "node:fs";
 import { chmod, mkdir, open, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { createGunzip } from "node:zlib";
-import * as tar from "tar";
+import { scanTarGzip } from "../archive/tar-gzip.ts";
 import type { PackedArtifact, PackedEntry } from "../pack/inspect.ts";
 import type { PackageManifest } from "../workspace/discover.ts";
 import { parseGitHubRepository, repositoryFullName } from "../workspace/repository.ts";
@@ -23,29 +22,31 @@ function budget(maximum: number, consume?: (chunk: Buffer) => void): Transform {
 export async function inspectArtifact(path: string): Promise<PackedArtifact> {
   const entries: PackedEntry[] = [], seen = new Set<string>();
   let json: Buffer[] | undefined;
-  const parser = new tar.Parser({ strict: true, maxMetaEntrySize: ARTIFACT_LIMITS.packageJsonBytes });
-  parser.on("ignoredEntry", () => parser.abort(new Error("Ignored tar entries are not accepted")));
-  parser.on("entry", (entry: tar.ReadEntry) => {
+  await scanTarGzip(path, {
+    signal: AbortSignal.timeout(ARTIFACT_LIMITS.inspectTimeoutMs),
+    maxMetaEntrySize: ARTIFACT_LIMITS.packageJsonBytes,
+    maxDecompressedBytes: ARTIFACT_LIMITS.expandedBytes,
+  }, (entry) => {
+    if (entry.ignore) throw new Error("Ignored tar entries are not accepted");
+    const name = entry.path.endsWith("/") ? entry.path.slice(0, -1) : entry.path;
     try {
-      const name = entry.path.endsWith("/") ? entry.path.slice(0, -1) : entry.path;
       assertPortablePath(name);
-      if ((name !== "package" && !name.startsWith("package/")) || seen.has(name) ||
-          !["File", "OldFile", "Directory"].includes(entry.type) || (name === "package" && entry.type !== "Directory") ||
-          !Number.isSafeInteger(entry.size) || entry.size < 0 || entries.length >= ARTIFACT_LIMITS.entries) {
-        throw new Error("Ambiguous or unsupported artifact archive entry");
-      }
-      seen.add(name);
-      entries.push({ path: entry.path, type: entry.type, mode: entry.mode ?? 0, size: entry.size });
-      if (name === "package/package.json") {
-        if (entry.type === "Directory" || entry.size > ARTIFACT_LIMITS.packageJsonBytes) throw new Error("Invalid package.json entry");
-        json = [];
-        entry.on("data", (chunk: Buffer) => json!.push(Buffer.from(chunk)));
-      }
-      entry.resume();
-    } catch { parser.abort(new Error("Invalid archive entry")); }
+    } catch (error) {
+      throw new Error("Invalid archive entry", { cause: error });
+    }
+    if ((name !== "package" && !name.startsWith("package/")) || seen.has(name) ||
+        !["File", "OldFile", "Directory"].includes(entry.type) || (name === "package" && entry.type !== "Directory") ||
+        !Number.isSafeInteger(entry.size) || entry.size < 0 || entries.length >= ARTIFACT_LIMITS.entries) {
+      throw new Error("Ambiguous or unsupported artifact archive entry");
+    }
+    seen.add(name);
+    entries.push({ path: entry.path, type: entry.type, mode: entry.mode ?? 0, size: entry.size });
+    if (name !== "package/package.json") return;
+    if (entry.type === "Directory" || entry.size > ARTIFACT_LIMITS.packageJsonBytes) throw new Error("Invalid package.json entry");
+    const chunks: Buffer[] = [];
+    json = chunks;
+    return (chunk) => { chunks.push(Buffer.from(chunk)); };
   });
-  await pipeline(createReadStream(path), createGunzip(), budget(ARTIFACT_LIMITS.expandedBytes), parser,
-    { signal: AbortSignal.timeout(ARTIFACT_LIMITS.inspectTimeoutMs) });
   if (!json) throw new Error("Artifact lacks package/package.json");
   const manifest: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(json)));
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new Error("Invalid packed package.json");

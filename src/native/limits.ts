@@ -56,6 +56,24 @@ export async function withDeadline<T>(
   }
 }
 
+// Extraction uses abortable streams. Wait for their work to settle before the
+// caller removes files or releases the lock protecting them.
+export async function withExtractionDeadline<T>(
+  label: string,
+  timeoutMs: number,
+  operation: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  let pending: Promise<T> | undefined;
+  try {
+    return await withDeadline(label, timeoutMs, (signal) => {
+      pending = operation(signal);
+      return pending;
+    });
+  } finally {
+    await pending?.catch(() => {});
+  }
+}
+
 export async function readBoundedResponse(
   response: Response,
   maxBytes: number,

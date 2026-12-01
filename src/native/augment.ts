@@ -199,7 +199,7 @@ export async function augmentNativeArtifact(
   );
 
   try {
-    await tar.x({
+    await tar.extract({
       cwd: root,
       file: artifact.tarballPath,
       strict: true,
@@ -259,7 +259,7 @@ export async function augmentNativeArtifact(
     await mkdir(dirname(output), { recursive: true });
     const entries = await collectArchiveEntries(root);
 
-    await tar.c(
+    await tar.create(
       {
         cwd: root,
         file: output,

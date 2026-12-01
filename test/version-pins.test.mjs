@@ -13,10 +13,10 @@ test("fixed pin validation is offline, latest drift is separate, malformed pins 
     await cp(".github", join(root, ".github"), { recursive: true });
     const injection = join(root, "fetch.mjs");
     await writeFile(injection, `globalThis.fetch = async (url) => {
-      if (url.endsWith("/tar/latest")) return Response.json({ version: "8.99.0" });
+      if (url.endsWith("/tar/latest")) return Response.json({ version: "9.99.0" });
       if (url.endsWith("/tar")) return Response.json({ versions: {
+        "9.99.0": { version: "9.99.0" },
         "8.99.0": { version: "8.99.0" },
-        "7.99.0": { version: "7.99.0" },
       } });
       return Response.json({ version: url.includes("%40types%2Fnode") ? "24.99.0" : "99.0.0",
         dist: { tarball: "changed", integrity: "changed" } });
@@ -26,7 +26,7 @@ test("fixed pin validation is offline, latest drift is separate, malformed pins 
     const latest = command(["--latest"]);
     assert.equal(latest.status, 0, latest.stderr);
     assert.match(latest.stderr, /::warning::devDependency @types\/node is stale/);
-    assert.match(latest.stderr, /::warning::devDependency tar is stale: .*preferred compatible stable 7\.99\.0/);
+    assert.match(latest.stderr, /::warning::devDependency tar is stale: .*preferred compatible stable 8\.99\.0/);
     assert.match(latest.stderr, /::warning::toolchain npm is stale/);
     assert.match(latest.stderr, /::warning::validation pnpm is stale/);
     await writeFile(injection, `globalThis.fetch = async () => new Response("unavailable", { status: 503 });`);
@@ -40,9 +40,9 @@ test("fixed pin validation is offline, latest drift is separate, malformed pins 
     await writeFile(toolsPath, JSON.stringify(tools));
     const pkgPath = join(root, "package.json");
     const pkg = JSON.parse(await readFile(pkgPath, "utf8"));
-    await writeFile(pkgPath, JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, tar: "^7.5.22" } }));
+    await writeFile(pkgPath, JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, tar: "^8.0.4" } }));
     await assert.rejects(verifyFixedVersions(root), /exact semantic version/);
-    await writeFile(pkgPath, JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, tar: "7.5.21" } }));
+    await writeFile(pkgPath, JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, tar: "8.0.3" } }));
     await assert.rejects(verifyFixedVersions(root), /Lock mismatch/);
     await writeFile(pkgPath, JSON.stringify(pkg));
     await writeFile(pkgPath, JSON.stringify({ ...pkg, packageManager: "pnpm@0.0.1" }));

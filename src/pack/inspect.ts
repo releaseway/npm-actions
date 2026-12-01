@@ -21,12 +21,11 @@ export async function inspectPackedTarball(
 ): Promise<PackedArtifact> {
   const entries: PackedEntry[] = [];
   let packageJson: string | undefined;
-  const pending: Promise<void>[] = [];
 
-  await tar.t({
+  await tar.list({
     file: tarballPath,
     strict: true,
-    onentry(entry) {
+    async onEntry(entry) {
       entries.push({
         path: entry.path,
         type: entry.type,
@@ -35,21 +34,10 @@ export async function inspectPackedTarball(
       });
 
       if (entry.path === "package/package.json") {
-        const chunks: Buffer[] = [];
-        pending.push(
-          new Promise((resolve, reject) => {
-            entry.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-            entry.on("end", () => {
-              packageJson = Buffer.concat(chunks).toString("utf8");
-              resolve();
-            });
-            entry.on("error", reject);
-          }),
-        );
+        packageJson = Buffer.from(await entry.bytes()).toString("utf8");
       }
     },
   });
-  await Promise.all(pending);
 
   if (packageJson === undefined) {
     throw new Error(`Packed tarball lacks package/package.json: ${tarballPath}`);

@@ -17,8 +17,8 @@ const validation = JSON.parse(
 
 const VERSION_RANGES = {
   "@types/node": ">=24.0.0 <25.0.0",
-  // Archive inspection and extraction use the Node stream API from tar 7.
-  tar: "^7.0.0",
+  // Archive inspection depends on the tar 8 parser API.
+  tar: "^8.0.0",
 };
 
 async function registryJson(name, suffix = "") {

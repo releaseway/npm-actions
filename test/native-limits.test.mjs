@@ -6,8 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import * as tar from "tar";
-import { nativeLimits } from "../src/native/limits.ts";
-import { withDeadline } from "../src/native/limits.ts";
+import { nativeLimits, withDeadline, withExtractionDeadline } from "../src/native/limits.ts";
 import { NativeReleaseResolver } from "../src/native/release.ts";
 import { bootstrapReleasewayToolchain } from "../src/toolchain/bootstrap.ts";
 import { downloadReleaseAssetToFile } from "../src/native/launcher/download.ts";
@@ -99,6 +98,29 @@ test("tar and zip reject oversized executables and total expansion", async () =>
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("native tar extraction keeps the gzip expansion ratio limit", async () => {
+  const root = await mkdtemp(join(tmpdir(), "native-tar-ratio-"));
+  try {
+    const archive = join(root, "asset.tar.gz");
+    await writeFile(join(root, "tool"), Buffer.alloc(8 * 1024 ** 2));
+    await tar.create({ cwd: root, file: archive, gzip: true }, ["tool"]);
+    await assert.rejects(extractTarGzExecutable(archive, "tool"), /decompression ratio/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("an extraction timeout waits for the aborted operation to settle", async () => {
+  let settled = false;
+  await assert.rejects(withExtractionDeadline("Extraction", 10, (signal) => new Promise((resolve) => {
+    signal.addEventListener("abort", () => setImmediate(() => {
+      settled = true;
+      resolve();
+    }), { once: true });
+  })), /Extraction exceeded 10ms preparation budget/);
+  assert.equal(settled, true);
 });
 
 test("extraction timeouts release cache locks and a long download keeps its active lock", async () => {

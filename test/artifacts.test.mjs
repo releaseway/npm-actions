@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import test from "node:test";
 import * as tar from "tar";
-import { importArtifact } from "../src/artifacts/import.ts";
+import { scanTarGzip } from "../src/archive/tar-gzip.ts";
+import { importArtifact, inspectArtifact } from "../src/artifacts/import.ts";
 import { bindArtifacts, bytesIntegrity, loadArtifactManifest, parseArtifactManifest } from "../src/artifacts/manifest.ts";
 
 async function fixture(run) {
@@ -64,6 +65,25 @@ test("import owns the exact compressed bytes and never follows later input chang
   await writeFile(join(h.root, entry.tarball), "changed input");
   assert.deepEqual(await readFile(h.output), original);
   assert.ok(artifact.entries.some(e => e.path === "package/index.js"));
+}));
+
+test("inspection checks the gzip trailer and counts zero padding after tar end", async () => fixture(async h => {
+  const entry = await h.make();
+  const path = join(h.root, entry.tarball);
+  const original = gunzipSync(await readFile(path));
+  const padded = Buffer.concat([original, Buffer.alloc(96 * 1024)]);
+  const compressed = gzipSync(padded);
+  await writeFile(path, compressed);
+  assert.deepEqual((await inspectArtifact(path)).manifest, h.manifest);
+  await assert.rejects(scanTarGzip(path, {
+    signal: new AbortController().signal,
+    maxDecompressedBytes: padded.length - 1,
+  }, () => undefined), /decompressed byte limit/);
+
+  await writeFile(path, compressed.subarray(0, -1));
+  await assert.rejects(inspectArtifact(path), { code: "Z_BUF_ERROR" });
+  await writeFile(path, gzipSync(Buffer.concat([padded, Buffer.from("extra data")])));
+  await assert.rejects(inspectArtifact(path), /Unexpected data after tar archive end/);
 }));
 
 test("digest, identity, duplicate manifest, private and corrupt archives fail and clean owned output", async () => fixture(async h => {

@@ -1,8 +1,9 @@
-import { createReadStream } from "node:fs";
 import { posix } from "node:path";
-import * as tar from "tar";
 import yauzl from "yauzl";
-import { nativeLimits, withDeadline, type NativeLimits } from "../limits.ts";
+import { scanTarGzip } from "../../archive/tar-gzip.ts";
+import { nativeLimits, withDeadline, withExtractionDeadline, type NativeLimits } from "../limits.ts";
+
+const MAX_TAR_DECOMPRESSION_RATIO = 1000;
 
 export function normalizeArchivePath(value: string): string {
   if (
@@ -40,74 +41,35 @@ export async function extractTarGzExecutable(
   const seen = new Set<string>();
   const chunks: Buffer[] = [];
   let matches = 0;
-  let scanError: Error | undefined;
   let expanded = 0;
   let executableBytes = 0;
 
-  await withDeadline("Native tar extraction", limits.extractTimeoutMs, (signal) => new Promise<void>((resolve, reject) => {
-    const input = createReadStream(archivePath);
-    const parser = tar.t({
-      strict: true,
-      onentry(entry) {
-        if (scanError) {
-          entry.resume();
-          return;
-        }
+  await withExtractionDeadline("Native tar extraction", limits.extractTimeoutMs, (signal) =>
+    scanTarGzip(archivePath, { signal, maxDecompressionRatio: MAX_TAR_DECOMPRESSION_RATIO }, (entry) => {
+      if (entry.ignore) return;
+      expanded += entry.size;
+      if (expanded > limits.maxExpandedBytes) throw new Error("Native archive exceeds expanded byte limit");
+      const normalized = normalizeArchivePath(entry.path.replace(/\/$/, ""));
+      if (seen.has(normalized)) {
+        throw new Error(`Duplicate archive entry path: ${normalized}`);
+      }
+      seen.add(normalized);
 
-        try {
-          expanded += entry.size;
-          if (expanded > limits.maxExpandedBytes) throw new Error("Native archive exceeds expanded byte limit");
-          const normalized = normalizeArchivePath(entry.path.replace(/\/$/, ""));
-          if (seen.has(normalized)) {
-            throw new Error(`Duplicate archive entry path: ${normalized}`);
-          }
-          seen.add(normalized);
+      if (entry.type === "Directory") return;
+      if (!isTarRegularFile(entry.type)) {
+        throw new Error(`Unsupported non-regular tar entry ${entry.type}: ${entry.path}`);
+      }
+      if (normalized !== wanted) return;
+      if (entry.size > limits.maxExecutableBytes) throw new Error("Native executable exceeds byte limit");
 
-          if (entry.type === "Directory") {
-            return;
-          }
-          if (!isTarRegularFile(entry.type)) {
-            throw new Error(
-              `Unsupported non-regular tar entry ${entry.type}: ${entry.path}`,
-            );
-          }
-
-          if (normalized === wanted) {
-            if (entry.size > limits.maxExecutableBytes) throw new Error("Native executable exceeds byte limit");
-            matches += 1;
-            entry.on("data", (chunk) => {
-              executableBytes += chunk.length;
-              if (executableBytes > limits.maxExecutableBytes) {
-                parser.abort(new Error("Native executable exceeds byte limit"));
-                return;
-              }
-              chunks.push(Buffer.from(chunk));
-            });
-          }
-        } catch (error) {
-          scanError =
-            error instanceof Error ? error : new Error(String(error));
-          entry.resume();
-          parser.abort(scanError);
-        }
-      },
-    });
-    const abort = () => parser.abort(signal.reason);
-    signal.addEventListener("abort", abort, { once: true });
-    const finish = (error?: Error) => {
-      signal.removeEventListener("abort", abort);
-      input.destroy();
-      if (error) reject(error); else resolve();
-    };
-    input.on("error", (error) => { parser.abort(error); });
-    parser.on("error", finish);
-    parser.on("end", () => finish());
-    input.pipe(parser);
-  }));
-
-  if (scanError) {
-    throw scanError;
-  }
+      matches += 1;
+      return (chunk) => {
+        executableBytes += chunk.length;
+        if (executableBytes > limits.maxExecutableBytes) throw new Error("Native executable exceeds byte limit");
+        chunks.push(Buffer.from(chunk));
+      };
+    }),
+  );
 
   if (matches !== 1) {
     throw new Error(

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -55,6 +55,12 @@ test("downloadAndExtract verifies before exposing the executable", async () => {
     };
 
     const fetchImpl = async () => new Response(bytes, { status: 200 });
+    await assert.rejects(downloadAndExtract("fixture", spec, destination, fetchImpl, {
+      RELEASEWAY_NATIVE_MAX_EXPANDED_BYTES: "4",
+    }), /Toolchain archive exceeds expanded byte limit/);
+    assert.deepEqual(await readdir(destination), ["fixture"]);
+    await assert.rejects(readFile(join(destination, "fixture", spec.bin)), { code: "ENOENT" });
+
     const cli = await downloadAndExtract(
       "fixture",
       spec,

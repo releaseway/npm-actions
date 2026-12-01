@@ -7,7 +7,6 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import * as tar from "tar";
 import toolchainLock from "../toolchain.lock.json" with { type: "json" };
 import { bootstrapReleasewayToolchain } from "../src/toolchain/bootstrap.ts";
 import { importArtifact } from "../src/artifacts/import.ts";
@@ -57,8 +56,9 @@ try {
     scripts: { prepublishOnly: "node -e \"process.exit(93)\"", prepack: "node -e \"process.exit(94)\"" },
   }));
   await writeFile(join(packageRoot, "index.js"), "module.exports = 42;\n");
-  const originalPath = join(root, "original.tgz");
-  await tar.c({ cwd: join(root, "source"), file: originalPath, gzip: true, portable: true, mtime: new Date(0) }, ["package"]);
+  const packed = await cli(toolchain.npmCli, ["pack", "--offline", "--ignore-scripts", "--pack-destination", root], packageRoot);
+  assert.equal(packed.code, 0, packed.output);
+  const originalPath = join(root, "releaseway-bytes-probe-1.0.0.tgz");
   const original = await readFile(originalPath);
   const alternate = Buffer.from(original);
   alternate.writeUInt32LE(12345, 4);

@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { pipeline } from "node:stream/promises";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,7 +9,7 @@ import { valid } from "semver";
 import * as tar from "tar";
 
 import toolchainLock from "../../toolchain.lock.json" with { type: "json" };
-import { nativeLimits, readBoundedResponse, withDeadline } from "../native/limits.ts";
+import { nativeLimits, readBoundedResponse, withDeadline, withExtractionDeadline } from "../native/limits.ts";
 
 export interface ToolSpec {
   version: string;
@@ -114,21 +113,28 @@ export async function downloadAndExtract(
 
   try {
     let expanded = 0;
-    await withDeadline("Pinned toolchain extraction", limits.extractTimeoutMs, (signal) => {
-      const unpack = tar.x({
-        cwd: destination,
-        strip: 1,
-        strict: true,
-        filter(_path, entry) {
-          expanded += entry.size;
-          if (expanded > limits.maxExpandedBytes) {
-            unpack.abort(new Error("Toolchain archive exceeds expanded byte limit"));
-            return false;
-          }
-          return true;
-        },
-      });
-      return pipeline(createReadStream(archive), unpack, { signal });
+    await withExtractionDeadline("Pinned toolchain extraction", limits.extractTimeoutMs, async (signal) => {
+      signal.throwIfAborted();
+      const input = createReadStream(archive, { signal });
+      const closed = new Promise<void>((resolve) => input.once("close", resolve));
+      try {
+        await tar.extract({
+          input,
+          cwd: destination,
+          strip: 1,
+          strict: true,
+          jobs: 1,
+          filter(_path, entry) {
+            signal.throwIfAborted();
+            expanded += entry.size;
+            if (expanded > limits.maxExpandedBytes) throw new Error("Toolchain archive exceeds expanded byte limit");
+            return true;
+          },
+        });
+      } finally {
+        input.destroy();
+        await closed;
+      }
     });
   } finally {
     await rm(archive, { force: true });
