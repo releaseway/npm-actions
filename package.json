@@ -21,6 +21,13 @@
   "engines": {
     "node": ">=24"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24",
+      "onFail": "error"
+    }
+  },
   "devDependencies": {
     "@types/node": "24.19.4",
     "@types/npm-package-arg": "6.1.4",

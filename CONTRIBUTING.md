@@ -1,7 +1,10 @@
 # Develop npm-actions
 
-Clone this repository and use a Node.js version supported by
-[`package.json`](package.json). With Corepack on `PATH`, it selects the pnpm version in the
+Clone this repository and use Node.js 24 ([`.node-version`](.node-version)), the
+runtime the published Action uses. pnpm stops before installing or running a
+script when Node.js is older than 24 or when `node_modules` no longer matches the
+lockfile; rerun `corepack pnpm install --frozen-lockfile` after dependency
+changes. With Corepack on `PATH`, it selects the pnpm version in the
 `packageManager` field. Consumers call the [GitHub Action](README.md); they do not
 need this repository's development dependencies.
 

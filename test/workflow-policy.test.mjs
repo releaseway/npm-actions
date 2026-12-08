@@ -26,6 +26,8 @@ test("check workflow contains the required validation gates", async () => {
   assert.ok(workflow.jobs["runtime-matrix"].steps.some((step) => step.with?.["node-version"] === "${{ matrix.node }}"));
   assert.match(runtimeMatrix, /verify:native-runtime/);
   assert.match(runtimeMatrix, /verify:native-install/);
+  // Node 22 consumer coverage must bypass the development runtime minimum.
+  assert.equal(workflow.jobs["runtime-matrix"].env?.pnpm_config_runtime_on_fail, "ignore");
 
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.equal(source.includes("id-token: write"), false);
@@ -82,6 +84,7 @@ test("musl gate certifies installed native runtime on Node 22, 24 and 26", async
   assert.match(serialized, /node:\$\{\{ matrix\.node \}\}-alpine/);
   assert.match(serialized, /verify:native-runtime/);
   assert.match(serialized, /verify:native-install/);
+  assert.match(serialized, /--env pnpm_config_runtime_on_fail=ignore/);
   assert.doesNotMatch(serialized, /npm publish|npm stage publish/);
 });
 

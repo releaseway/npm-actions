@@ -159,6 +159,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.coverage.outputs.runtime) }}
     runs-on: ${{ matrix.runner }}
+    env:
+      # Consumer runtime coverage runs below the Node.js 24 development minimum.
+      pnpm_config_runtime_on_fail: ignore
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -190,7 +193,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Consumer runtime coverage runs below the Node.js 24 development minimum.
           docker run --rm \
+            --env pnpm_config_runtime_on_fail=ignore \
             --volume "$PWD:/src:ro" \
             node:${{ matrix.node }}-alpine \
             sh -lc 'mkdir /work && cp -a /src/. /work/ && cd /work && wget -qO /tmp/install-pnpm.sh https://get.pnpm.io/install.sh && env PNPM_VERSION=12.25.1 PNPM_HOME=/pnpm SHELL=/bin/sh ENV=/root/.shrc sh /tmp/install-pnpm.sh && export PATH="/pnpm/bin:$PATH" && pnpm install --frozen-lockfile && pnpm run verify:native-runtime && pnpm run verify:native-install'
