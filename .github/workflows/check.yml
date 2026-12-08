@@ -35,6 +35,8 @@ jobs:
         with:
           ruby-version: "3.4"
       - run: python3 scripts/check-docs.py
+      - run: python3 scripts/verify-shared.py
+      - run: python3 test/verify-shared.py
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.25.1
