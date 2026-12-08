@@ -2,7 +2,7 @@
 import json
 import os
 
-RUNNERS = ['ubuntu-24.04', 'ubuntu-24.04-arm', 'macos-15', 'macos-15-intel',
+RUNNERS = ['ubuntu-24.04', 'ubuntu-24.04-arm', 'macos-26', 'macos-15-intel',
            'windows-2025', 'windows-11-arm']
 NODES = ['22', '24', '26']
 
