@@ -104,7 +104,11 @@ test("action emits the new sidecar while preserving exact legacy output and diag
   const sidecar = await h.output("artifact-report-path");
   assert.equal(sidecar.status, "success"); assert.equal(sidecar.publicationCommit, "a".repeat(40));
   assert.equal(sidecar.packages[0].publicVerification, "matched");
-  assert.match(await readFile(join(h.root, "summary"), "utf8"), /Prepacked artifact verification/);
+  const summary = await readFile(join(h.root, "summary"), "utf8");
+  assert.match(summary, /Prepacked artifact verification/);
+  assert.match(summary, /Status: success; public SHA-512 matches: 1; full report: `artifact-report-path` output/);
+  assert.equal(summary.includes(h.root), false);
+  assert.equal(summary.includes("artifact-report.json"), false);
 }));
 
 test("real invalid manifest failure still emits sanitized report with the raw document SRI and no packages output", async () => actionFixture(async h => {

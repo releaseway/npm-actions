@@ -121,7 +121,7 @@ export async function writeArtifactReport(report: ArtifactReport, env: NodeJS.Pr
   await writeFile(path, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
   if (env.GITHUB_STEP_SUMMARY) {
     const matched = report.packages.filter(pkg => pkg.publicVerification === "matched").length;
-    await appendFile(env.GITHUB_STEP_SUMMARY, `\n### Prepacked artifact verification\n\nStatus: ${report.status}; public SHA-512 matches: ${matched}; report: ${path}\n`);
+    await appendFile(env.GITHUB_STEP_SUMMARY, `\n### Prepacked artifact verification\n\nStatus: ${report.status}; public SHA-512 matches: ${matched}; full report: \`artifact-report-path\` output\n`);
   }
   return path;
 }

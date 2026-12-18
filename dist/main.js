@@ -22443,7 +22443,7 @@ async function writeArtifactReport(report, env) {
     await (0, import_promises15.appendFile)(env.GITHUB_STEP_SUMMARY, `
 ### Prepacked artifact verification
 
-Status: ${report.status}; public SHA-512 matches: ${matched}; report: ${path}
+Status: ${report.status}; public SHA-512 matches: ${matched}; full report: \`artifact-report-path\` output
 `);
   }
   return path;
