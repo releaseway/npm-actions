@@ -3390,8 +3390,8 @@ var require_stringifyString = __commonJS({
             case "u":
               {
                 str += json.slice(start, i2);
-                const code = json.substr(i2 + 2, 4);
-                switch (code) {
+                const code2 = json.substr(i2 + 2, 4);
+                switch (code2) {
                   case "0000":
                     str += "\\0";
                     break;
@@ -3417,8 +3417,8 @@ var require_stringifyString = __commonJS({
                     str += "\\P";
                     break;
                   default:
-                    if (code.substr(0, 2) === "00")
-                      str += "\\x" + code.substr(2);
+                    if (code2.substr(0, 2) === "00")
+                      str += "\\x" + code2.substr(2);
                     else
                       str += json.substr(i2, 6);
                 }
@@ -5917,22 +5917,22 @@ var require_errors = __commonJS({
   "node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/errors.js"(exports2) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name, pos, code, message) {
+      constructor(name, pos, code2, message) {
         super();
         this.name = name;
-        this.code = code;
+        this.code = code2;
         this.message = message;
         this.pos = pos;
       }
     };
     var YAMLParseError = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLParseError", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLParseError", pos, code2, message);
       }
     };
     var YAMLWarning = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLWarning", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLWarning", pos, code2, message);
       }
     };
     var prettifyError = (src, lc) => (error) => {
@@ -6841,7 +6841,7 @@ var require_resolve_flow_scalar = __commonJS({
       const { offset, type, source, end } = scalar;
       let _type;
       let value;
-      const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
+      const _onError = (rel, code2, msg) => onError(offset + rel, code2, msg);
       switch (type) {
         case "scalar":
           _type = Scalar.Scalar.PLAIN;
@@ -7039,9 +7039,9 @@ var require_resolve_flow_scalar = __commonJS({
     function parseCharCode(source, offset, length, onError) {
       const cc = source.substr(offset, length);
       const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
-      const code = ok ? parseInt(cc, 16) : NaN;
+      const code2 = ok ? parseInt(cc, 16) : NaN;
       try {
-        return String.fromCodePoint(code);
+        return String.fromCodePoint(code2);
       } catch {
         const raw = source.substr(offset - 2, length + 2);
         onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
@@ -7363,12 +7363,12 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code, message, warning) => {
+        this.onError = (source, code2, message, warning) => {
           const pos = getErrorPos(source);
           if (warning)
-            this.warnings.push(new errors.YAMLWarning(pos, code, message));
+            this.warnings.push(new errors.YAMLWarning(pos, code2, message));
           else
-            this.errors.push(new errors.YAMLParseError(pos, code, message));
+            this.errors.push(new errors.YAMLParseError(pos, code2, message));
         };
         this.directives = new directives.Directives({ version: options.version || "1.2" });
         this.options = options;
@@ -7530,12 +7530,12 @@ var require_cst_scalar = __commonJS({
     var stringifyString = require_stringifyString();
     function resolveAsScalar(token, strict = true, onError) {
       if (token) {
-        const _onError = (pos, code, message) => {
+        const _onError = (pos, code2, message) => {
           const offset = typeof pos === "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
           if (onError)
-            onError(offset, code, message);
+            onError(offset, code2, message);
           else
-            throw new errors.YAMLParseError([offset, offset + 1], code, message);
+            throw new errors.YAMLParseError([offset, offset + 1], code2, message);
         };
         switch (token.type) {
           case "scalar":
@@ -12999,8 +12999,8 @@ var require_scan = __commonJS({
       CHAR_RIGHT_SQUARE_BRACKET
       /* ] */
     } = require_constants3();
-    var isPathSeparator = (code) => {
-      return code === CHAR_FORWARD_SLASH || code === CHAR_BACKWARD_SLASH;
+    var isPathSeparator = (code2) => {
+      return code2 === CHAR_FORWARD_SLASH || code2 === CHAR_BACKWARD_SLASH;
     };
     var depth = (token) => {
       if (token.isPrefix !== true) {
@@ -13030,38 +13030,38 @@ var require_scan = __commonJS({
       let finished = false;
       let braces = 0;
       let prev;
-      let code;
+      let code2;
       let token = { value: "", depth: 0, isGlob: false };
       const eos = () => index >= length;
       const peek = () => str.charCodeAt(index + 1);
       const advance = () => {
-        prev = code;
+        prev = code2;
         return str.charCodeAt(++index);
       };
       while (index < length) {
-        code = advance();
+        code2 = advance();
         let next;
-        if (code === CHAR_BACKWARD_SLASH) {
+        if (code2 === CHAR_BACKWARD_SLASH) {
           backslashes = token.backslashes = true;
-          code = advance();
-          if (code === CHAR_LEFT_CURLY_BRACE) {
+          code2 = advance();
+          if (code2 === CHAR_LEFT_CURLY_BRACE) {
             braceEscaped = true;
           }
           continue;
         }
-        if (braceEscaped === true || code === CHAR_LEFT_CURLY_BRACE) {
+        if (braceEscaped === true || code2 === CHAR_LEFT_CURLY_BRACE) {
           braces++;
-          while (eos() !== true && (code = advance())) {
-            if (code === CHAR_BACKWARD_SLASH) {
+          while (eos() !== true && (code2 = advance())) {
+            if (code2 === CHAR_BACKWARD_SLASH) {
               backslashes = token.backslashes = true;
               advance();
               continue;
             }
-            if (code === CHAR_LEFT_CURLY_BRACE) {
+            if (code2 === CHAR_LEFT_CURLY_BRACE) {
               braces++;
               continue;
             }
-            if (braceEscaped !== true && code === CHAR_DOT && (code = advance()) === CHAR_DOT) {
+            if (braceEscaped !== true && code2 === CHAR_DOT && (code2 = advance()) === CHAR_DOT) {
               isBrace = token.isBrace = true;
               isGlob = token.isGlob = true;
               finished = true;
@@ -13070,7 +13070,7 @@ var require_scan = __commonJS({
               }
               break;
             }
-            if (braceEscaped !== true && code === CHAR_COMMA) {
+            if (braceEscaped !== true && code2 === CHAR_COMMA) {
               isBrace = token.isBrace = true;
               isGlob = token.isGlob = true;
               finished = true;
@@ -13079,7 +13079,7 @@ var require_scan = __commonJS({
               }
               break;
             }
-            if (code === CHAR_RIGHT_CURLY_BRACE) {
+            if (code2 === CHAR_RIGHT_CURLY_BRACE) {
               braces--;
               if (braces === 0) {
                 braceEscaped = false;
@@ -13094,7 +13094,7 @@ var require_scan = __commonJS({
           }
           break;
         }
-        if (code === CHAR_FORWARD_SLASH) {
+        if (code2 === CHAR_FORWARD_SLASH) {
           slashes.push(index);
           tokens.push(token);
           token = { value: "", depth: 0, isGlob: false };
@@ -13107,22 +13107,22 @@ var require_scan = __commonJS({
           continue;
         }
         if (opts.noext !== true) {
-          const isExtglobChar = code === CHAR_PLUS || code === CHAR_AT || code === CHAR_ASTERISK || code === CHAR_QUESTION_MARK || code === CHAR_EXCLAMATION_MARK;
+          const isExtglobChar = code2 === CHAR_PLUS || code2 === CHAR_AT || code2 === CHAR_ASTERISK || code2 === CHAR_QUESTION_MARK || code2 === CHAR_EXCLAMATION_MARK;
           if (isExtglobChar === true && peek() === CHAR_LEFT_PARENTHESES) {
             isGlob = token.isGlob = true;
             isExtglob = token.isExtglob = true;
             finished = true;
-            if (code === CHAR_EXCLAMATION_MARK && index === start) {
+            if (code2 === CHAR_EXCLAMATION_MARK && index === start) {
               negatedExtglob = true;
             }
             if (scanToEnd === true) {
-              while (eos() !== true && (code = advance())) {
-                if (code === CHAR_BACKWARD_SLASH) {
+              while (eos() !== true && (code2 = advance())) {
+                if (code2 === CHAR_BACKWARD_SLASH) {
                   backslashes = token.backslashes = true;
-                  code = advance();
+                  code2 = advance();
                   continue;
                 }
-                if (code === CHAR_RIGHT_PARENTHESES) {
+                if (code2 === CHAR_RIGHT_PARENTHESES) {
                   isGlob = token.isGlob = true;
                   finished = true;
                   break;
@@ -13133,7 +13133,7 @@ var require_scan = __commonJS({
             break;
           }
         }
-        if (code === CHAR_ASTERISK) {
+        if (code2 === CHAR_ASTERISK) {
           if (prev === CHAR_ASTERISK) isGlobstar = token.isGlobstar = true;
           isGlob = token.isGlob = true;
           finished = true;
@@ -13142,7 +13142,7 @@ var require_scan = __commonJS({
           }
           break;
         }
-        if (code === CHAR_QUESTION_MARK) {
+        if (code2 === CHAR_QUESTION_MARK) {
           isGlob = token.isGlob = true;
           finished = true;
           if (scanToEnd === true) {
@@ -13150,7 +13150,7 @@ var require_scan = __commonJS({
           }
           break;
         }
-        if (code === CHAR_LEFT_SQUARE_BRACKET) {
+        if (code2 === CHAR_LEFT_SQUARE_BRACKET) {
           while (eos() !== true && (next = advance())) {
             if (next === CHAR_BACKWARD_SLASH) {
               backslashes = token.backslashes = true;
@@ -13169,21 +13169,21 @@ var require_scan = __commonJS({
           }
           break;
         }
-        if (opts.nonegate !== true && code === CHAR_EXCLAMATION_MARK && index === start) {
+        if (opts.nonegate !== true && code2 === CHAR_EXCLAMATION_MARK && index === start) {
           negated = token.negated = true;
           start++;
           continue;
         }
-        if (opts.noparen !== true && code === CHAR_LEFT_PARENTHESES) {
+        if (opts.noparen !== true && code2 === CHAR_LEFT_PARENTHESES) {
           isGlob = token.isGlob = true;
           if (scanToEnd === true) {
-            while (eos() !== true && (code = advance())) {
-              if (code === CHAR_LEFT_PARENTHESES) {
+            while (eos() !== true && (code2 = advance())) {
+              if (code2 === CHAR_LEFT_PARENTHESES) {
                 backslashes = token.backslashes = true;
-                code = advance();
+                code2 = advance();
                 continue;
               }
-              if (code === CHAR_RIGHT_PARENTHESES) {
+              if (code2 === CHAR_RIGHT_PARENTHESES) {
                 finished = true;
                 break;
               }
@@ -13248,7 +13248,7 @@ var require_scan = __commonJS({
       };
       if (opts.tokens === true) {
         state.maxDepth = 0;
-        if (!isPathSeparator(code)) {
+        if (!isPathSeparator(code2)) {
           tokens.push(token);
         }
         state.tokens = tokens;
@@ -17101,9 +17101,9 @@ var recoveries = {
 var ReleaseError = class extends Error {
   code;
   remoteState;
-  constructor(code, message, remoteState = "unchanged") {
+  constructor(code2, message, remoteState = "unchanged") {
     super(message);
-    this.code = code;
+    this.code = code2;
     this.remoteState = remoteState;
     this.name = "ReleaseError";
   }
@@ -17116,10 +17116,10 @@ function newDiagnostics(component, operation) {
 }
 function failDiagnostics(diagnostic, error, fallback = "INTERNAL_ERROR") {
   for (let depth = 0; depth < 8 && error instanceof Error && !(error instanceof ReleaseError) && error.cause; depth++) error = error.cause;
-  const code = error instanceof ReleaseError ? error.code : fallback;
+  const code2 = error instanceof ReleaseError ? error.code : fallback;
   diagnostic.status = "failed";
-  diagnostic.error = { code, recovery: recoveries[code], remoteState: error instanceof ReleaseError ? error.remoteState : ["publish", "verify", "bind-tag"].includes(diagnostic.phase) ? "unknown" : "unchanged" };
-  if (code === "TAG_COMMIT_MISMATCH") diagnostic.verification.remoteTag = "mismatched";
+  diagnostic.error = { code: code2, recovery: recoveries[code2], remoteState: error instanceof ReleaseError ? error.remoteState : ["publish", "verify", "bind-tag"].includes(diagnostic.phase) ? "unknown" : "unchanged" };
+  if (code2 === "TAG_COMMIT_MISMATCH") diagnostic.verification.remoteTag = "mismatched";
 }
 function completeDiagnostics(diagnostic) {
   diagnostic.status = "success";
@@ -20554,8 +20554,8 @@ function errorMessage(error) {
   if (error instanceof PublicationFailure) {
     return `Releaseway npm failed for ${JSON.stringify(error.identity.name + "@" + error.identity.version)} during ${error.phase} (${error.code}, remote: ${error.remoteState}). Inspect release reports before retrying.`;
   }
-  const code = error instanceof ReleaseError ? error.code : "INTERNAL_ERROR";
-  return `Releaseway npm failed (${code}). Inspect release reports and configuration before retrying.`;
+  const code2 = error instanceof ReleaseError ? error.code : "INTERNAL_ERROR";
+  return `Releaseway npm failed (${code2}). Inspect release reports and configuration before retrying.`;
 }
 function githubErrorCommand(error) {
   return "::error::" + escapeWorkflowCommand(errorMessage(error));
@@ -22284,21 +22284,45 @@ function updateReport(report, event) {
     });
   }
 }
+function code(value) {
+  return "`" + JSON.stringify(value).slice(1, -1).replace(/`/g, "\\u0060").replace(/\|/g, "\\|") + "`";
+}
+function renderReleaseSummary(report) {
+  const { repository, commit } = report.source;
+  const lines = [
+    "### Releaseway npm release",
+    "",
+    `Status: ${report.status}; Stage: ${report.stage}; Source: ${code(`${repository}@${commit.slice(0, 7)}`)}`,
+    ""
+  ];
+  const failed = report.status === "failed";
+  if (failed && report.failedPackage) {
+    lines.push(`Failed package: ${code(`${report.failedPackage.name}@${report.failedPackage.version}`)}`, "");
+  }
+  const planNames = new Set(report.plan.map((entry) => entry.name));
+  const rows = report.results.filter((result) => !planNames.has(result.name)).map((result) => [result.name, result.version, "-", result.state]);
+  for (const entry of report.plan) {
+    const result = report.results.find((item) => item.name === entry.name && item.version === entry.version);
+    const failedEntry = report.failedPackage?.name === entry.name && report.failedPackage.version === entry.version;
+    rows.push([entry.name, entry.version, entry.mode, result?.state ?? (failedEntry ? "failed" : "not completed")]);
+  }
+  if (rows.length === 0) lines.push("No release plan was prepared.", "");
+  else {
+    lines.push("| Package | Version | Mode | Result |", "| --- | --- | --- | --- |");
+    for (const [name, version, mode, result] of rows) lines.push(`| ${code(name)} | ${code(version)} | ${mode} | ${result} |`);
+    lines.push("");
+  }
+  if (failed) lines.push("Inspect `diagnostics-path` or `execution-report-path` for the failing phase and remote state.", "");
+  lines.push("Full JSON report: `report-path` output.");
+  return lines.join("\n") + "\n";
+}
 async function writeReleaseReport(report, env) {
   const base = (0, import_node_path16.resolve)(env.RUNNER_TEMP ?? (0, import_node_os7.tmpdir)());
   await (0, import_promises14.mkdir)(base, { recursive: true });
   const directory = await (0, import_promises14.mkdtemp)((0, import_node_path16.join)(base, "releaseway-npm-report-"));
   const path = (0, import_node_path16.join)(directory, "report.json");
   await (0, import_promises14.writeFile)(path, JSON.stringify(report, null, 2) + "\n", { mode: 384 });
-  if (env.GITHUB_STEP_SUMMARY) {
-    const safeJson = JSON.stringify(report, null, 2).replace(/`/g, "\\u0060");
-    await (0, import_promises14.appendFile)(env.GITHUB_STEP_SUMMARY, `### Releaseway npm release
-
-\`\`\`json
-${safeJson}
-\`\`\`
-`);
-  }
+  if (env.GITHUB_STEP_SUMMARY) await (0, import_promises14.appendFile)(env.GITHUB_STEP_SUMMARY, renderReleaseSummary(report));
   return path;
 }
 
@@ -22386,21 +22410,21 @@ var ArtifactReporter = class {
     for (let depth = 0; depth < 8 && error instanceof Error && !(error instanceof ReleaseError) && error.cause; depth++) error = error.cause;
     const artifact = error instanceof ArtifactError ? error : void 0;
     const failedRow = artifact?.identity ? this.row(artifact.identity) : this.failedIdentity ? this.row(this.failedIdentity) : null;
-    let code = artifact?.artifactCode ?? (this.report.preflight === "passed" ? "PUBLISH_FAILED" : "PLAN_INVALID");
-    if (!artifact && error instanceof ReleaseError && error.code === "ARTIFACT_MISMATCH") code = "PUBLIC_INTEGRITY_MISMATCH";
-    if (code === "PUBLIC_INTEGRITY_MISMATCH") {
+    let code2 = artifact?.artifactCode ?? (this.report.preflight === "passed" ? "PUBLISH_FAILED" : "PLAN_INVALID");
+    if (!artifact && error instanceof ReleaseError && error.code === "ARTIFACT_MISMATCH") code2 = "PUBLIC_INTEGRITY_MISMATCH";
+    if (code2 === "PUBLIC_INTEGRITY_MISMATCH") {
       const row = failedRow;
       if (row && row.publicVerification !== "mismatched") Object.assign(row, { publicVerification: "mismatched", publicIntegrity: null });
     }
-    const localFailure = !!artifact && !["PUBLIC_INTEGRITY_MISMATCH", "REGISTRY_STATE_CHANGED", "REGISTRY_UNAVAILABLE", "PUBLISH_FAILED"].includes(code);
+    const localFailure = !!artifact && !["PUBLIC_INTEGRITY_MISMATCH", "REGISTRY_STATE_CHANGED", "REGISTRY_UNAVAILABLE", "PUBLISH_FAILED"].includes(code2);
     if (failedRow && this.submitting.has(this.key(failedRow)) && !localFailure) failedRow.publication = "unknown";
     const completed = this.report.packages.some((pkg) => pkg.publication === "published" || pkg.publication === "staged");
     const uncertain = this.report.packages.some((pkg) => pkg.publication === "unknown");
     const remoteState = uncertain ? "unknown" : completed ? "present" : artifact?.remoteState ?? "unchanged";
-    const recovery = ["PUBLIC_INTEGRITY_MISMATCH", "REGISTRY_STATE_CHANGED", "PUBLISH_FAILED", "INTERNAL_ERROR"].includes(code) ? "inspect-remote" : code === "REGISTRY_UNAVAILABLE" ? "same-input" : "fix-input";
+    const recovery = ["PUBLIC_INTEGRITY_MISMATCH", "REGISTRY_STATE_CHANGED", "PUBLISH_FAILED", "INTERNAL_ERROR"].includes(code2) ? "inspect-remote" : code2 === "REGISTRY_UNAVAILABLE" ? "same-input" : "fix-input";
     this.report.status = "failed";
     this.report.error = {
-      code,
+      code: code2,
       entryIndex: artifact?.entryIndex ?? null,
       package: failedRow ? identity(failedRow) : null,
       remoteState,

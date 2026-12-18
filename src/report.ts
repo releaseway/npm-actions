@@ -58,6 +58,39 @@ export function updateReport(report: ReleaseReport, event: ReleaseProgress): voi
   }
 }
 
+/** Inline code span for user-derived text: no raw newline, backtick or unescaped table pipe survives. */
+function code(value: string): string {
+  return "`" + JSON.stringify(value).slice(1, -1).replace(/`/g, "\\u0060").replace(/\|/g, "\\|") + "`";
+}
+
+/** Markdown job summary derived only from the release report; the full JSON stays at `report-path`. */
+export function renderReleaseSummary(report: ReleaseReport): string {
+  const { repository, commit } = report.source;
+  const lines = ["### Releaseway npm release", "",
+    `Status: ${report.status}; Stage: ${report.stage}; Source: ${code(`${repository}@${commit.slice(0, 7)}`)}`, ""];
+  const failed = report.status === "failed";
+  if (failed && report.failedPackage) {
+    lines.push(`Failed package: ${code(`${report.failedPackage.name}@${report.failedPackage.version}`)}`, "");
+  }
+  const planNames = new Set(report.plan.map(entry => entry.name));
+  const rows = report.results.filter(result => !planNames.has(result.name))
+    .map(result => [result.name, result.version, "-", result.state]);
+  for (const entry of report.plan) {
+    const result = report.results.find(item => item.name === entry.name && item.version === entry.version);
+    const failedEntry = report.failedPackage?.name === entry.name && report.failedPackage.version === entry.version;
+    rows.push([entry.name, entry.version, entry.mode, result?.state ?? (failedEntry ? "failed" : "not completed")]);
+  }
+  if (rows.length === 0) lines.push("No release plan was prepared.", "");
+  else {
+    lines.push("| Package | Version | Mode | Result |", "| --- | --- | --- | --- |");
+    for (const [name, version, mode, result] of rows) lines.push(`| ${code(name)} | ${code(version)} | ${mode} | ${result} |`);
+    lines.push("");
+  }
+  if (failed) lines.push("Inspect `diagnostics-path` or `execution-report-path` for the failing phase and remote state.", "");
+  lines.push("Full JSON report: `report-path` output.");
+  return lines.join("\n") + "\n";
+}
+
 /** Persist only fixed metadata fields; errors, command output and environment stay outside. */
 export async function writeReleaseReport(report: ReleaseReport, env: NodeJS.ProcessEnv): Promise<string> {
   const base = resolve(env.RUNNER_TEMP ?? tmpdir());
@@ -65,9 +98,6 @@ export async function writeReleaseReport(report: ReleaseReport, env: NodeJS.Proc
   const directory = await mkdtemp(join(base, "releaseway-npm-report-"));
   const path = join(directory, "report.json");
   await writeFile(path, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
-  if (env.GITHUB_STEP_SUMMARY) {
-    const safeJson = JSON.stringify(report, null, 2).replace(/`/g, "\\u0060");
-    await appendFile(env.GITHUB_STEP_SUMMARY, `### Releaseway npm release\n\n\`\`\`json\n${safeJson}\n\`\`\`\n`);
-  }
+  if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, renderReleaseSummary(report));
   return path;
 }

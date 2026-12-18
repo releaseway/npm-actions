@@ -591,9 +591,11 @@ Actions OIDC exchange with npm Trusted Publishing.
 ### Release diagnostics
 
 The `packages` output remains available after a successful release. The `report-path`
-output points to a runner-local JSON report on success or failure; the same report is
-appended to the job summary. It records the source commit, prepared package versions,
-publish modes, candidate SHA-512 integrities, completed results and failure stage.
+output points to a runner-local JSON report on success or failure. The job summary shows
+a package table with the overall status, stage, failing package and per-package result;
+the full JSON report stays at `report-path`. The report records the source commit,
+prepared package versions, publish modes, candidate SHA-512 integrities, completed results
+and failure stage.
 
 Failures before plan preparation have no completed plan. A partial publication preserves completed
 package results and identifies the failing package. Raw errors, subprocess output,
