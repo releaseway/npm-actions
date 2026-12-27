@@ -118,7 +118,7 @@ class CiTests(unittest.TestCase):
             str(ROOT / '.github/workflows/check.yml')], text=True)
         jobs = json.loads(raw)['jobs']
         artifact = jobs['artifact-contract']
-        self.assertEqual(artifact['strategy']['matrix']['runner'], ['ubuntu-24.04', 'macos-26', 'windows-2025'])
+        self.assertEqual(artifact['strategy']['matrix']['runner'], ['ubuntu-24.04', 'macos-15-intel', 'windows-2025'])
         self.assertEqual(artifact['if'], "needs.inputs.outputs.mode == 'full'")
         self.assertIn('artifact-contract', jobs['validation']['needs'])
         self.assertIn('pnpm run verify:prepacked', [step.get('run') for step in artifact['steps']])
