@@ -82,6 +82,11 @@ PRs use representative native combinations; full release CI retains all supporte
 Node/platform pairs. See the archive guide for bootstrap, revocation and forced
 full verification. An older archive alone cannot enable the new reuse policy.
 
+To let the release workflow create the tag, dispatch it with the new `tag` and the
+candidate's full `commit` SHA on `main`. It checks the CI and acceptance evidence first
+and creates the tag only when they pass. The tag never moves: a retry accepts the same
+binding and rejects another commit. Omit `commit` to publish a tag you pushed yourself.
+
 Read the publication summary to distinguish the reused approval from this candidate:
 `original SHA` and `original verification` identify the full campaign, while
 `current CI` identifies this candidate's checks. `verification` reports whether the
